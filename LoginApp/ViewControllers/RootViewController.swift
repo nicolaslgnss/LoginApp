@@ -14,6 +14,8 @@ class RootViewController: UITabBarController {
 
         // Do any additional setup after loading the view.
         self.navigationItem.hidesBackButton = true
+        
+        self.selectedIndex = 1 
     }
     
     override func viewWillAppear(_ animated: Bool) {
