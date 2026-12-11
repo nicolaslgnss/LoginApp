@@ -15,16 +15,18 @@ class RootViewController: UITabBarController {
         // Do any additional setup after loading the view.
         self.navigationItem.hidesBackButton = true
         
-        self.selectedIndex = 1 
+        if let count = viewControllers?.count, count > 1 {
+            self.selectedIndex = 1
+        }
     }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        self.navigationController?.navigationBar.isHidden = true
+        self.navigationController?.setNavigationBarHidden(true, animated: animated)
     }
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        self.navigationController?.navigationBar.isHidden = false
+        self.navigationController?.setNavigationBarHidden(false, animated: animated)
     }
 }

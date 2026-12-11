@@ -13,27 +13,35 @@ class SignUpViewController: UIViewController {
     @IBOutlet weak var usernameTextField: UITextField!
     @IBOutlet weak var passwordTextField: UITextField!
     @IBOutlet weak var passwordRepeatTextField: UITextField!
-
-
+    
+    
     override func viewDidLoad() {
         super.viewDidLoad()
-
+        
         // Do any additional setup after loading the view.
     }
     
     @IBAction func signUp(_ sender: Any) {
-        let username = usernameTextField.text ?? ""
+        let email = usernameTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let password = passwordTextField.text ?? ""
         
-        Auth.auth().createUser(withEmail: username, password: password) { [unowned self] authResult, error in
-            if let error = error {
-                // Mostrar error al usuario
-                print(error.localizedDescription)
-                return
-            }
+        guard !email.isEmpty, !password.isEmpty else {
+            print("Introduce un correo y una contraseña")
+            return
+        }
+        
+        Auth.auth().createUser(withEmail: email, password: password) { [weak self] authResult, error in
+            guard let self = self else { return }
             
-            // Mostrar resultado correcto al usuario
-            print("User created succesfully")
+            DispatchQueue.main.async {
+                if let error = error {
+                    print("Error al crear usuario: \(error.localizedDescription)")
+                    return
+                }
+                
+                guard let uid = authResult?.user.uid else { return }
+                print("User created successfully. UID: \(uid)")
+            }
         }
     }
 }

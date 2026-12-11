@@ -40,7 +40,9 @@
           ],
         },
       ],
-    }, {
+    },
+    { "kind": "group", "name": "Frameworks" },
+    {
       "kind": "group",
       "name": "Products",
       "children": [

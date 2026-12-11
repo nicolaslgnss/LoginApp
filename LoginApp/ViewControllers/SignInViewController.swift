@@ -19,15 +19,17 @@ class SignInViewController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Do any additional setup after loading the view
+        
+        keyboardConstraint.isActive = false
+        registerForKeyboardNotifications()
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
         
         if Auth.auth().currentUser != nil {
             navigateToHome()
         }
-        
-        
-        keyboardConstraint.isActive = false
-        registerForKeyboardNotifications()
     }
     
     override func keyboardWillShow(_ notification: Notification) {
@@ -43,19 +45,28 @@ class SignInViewController: UIViewController {
     }
     
     @IBAction func signIn(_ sender: Any) {
-        let username = usernameTextField.text ?? ""
+        let username = usernameTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let password = passwordTextField.text ?? ""
         
-        Auth.auth().signIn(withEmail: username, password: password) { [unowned self] authResult, error in
-            if let error = error {
-                // Mostrar error al usuario
-                print(error.localizedDescription)
-                return
-            }
+        guard !username.isEmpty, !password.isEmpty else {
+            print("Introduce un correo y una contraseña")
+            return
+        }
+        
+        Auth.auth().signIn(withEmail: username, password: password) { [weak self] authResult, error in
+            guard let self = self else { return }
             
-            // Navegar a la Home
-            print("User signed in succesfully")
-            navigateToHome()
+            DispatchQueue.main.async {
+                if let error = error {
+                    // Mostrar error al usuario
+                    print(error.localizedDescription)
+                    return
+                }
+                
+                // Navegar a la Home
+                print("User signed in succesfully")
+                self.navigateToHome()
+            }
         }
     }
     
@@ -67,7 +78,9 @@ class SignInViewController: UIViewController {
         GIDSignIn.sharedInstance.configuration = config
         
         // Start the sign in flow!
-        GIDSignIn.sharedInstance.signIn(withPresenting: self) { result, error in
+        GIDSignIn.sharedInstance.signIn(withPresenting: self) { [weak self] result, error in
+            guard let self = self else { return }
+            
             if let error = error {
                 // Mostrar error al usuario
                 print(error.localizedDescription)
@@ -75,29 +88,33 @@ class SignInViewController: UIViewController {
             }
             
             guard let user = result?.user,
-                  let idToken = user.idToken?.tokenString
-                    else {
+                  let idToken = user.idToken?.tokenString else {
                 return
             }
             
+            let accessToken = user.accessToken.tokenString
             let credential = GoogleAuthProvider.credential(withIDToken: idToken,
-                                                           accessToken: user.accessToken.tokenString)
+                                                           accessToken: accessToken)
             
             self.signIn(with: credential)
         }
     }
     
     func signIn(with credential: AuthCredential) {
-        Auth.auth().signIn(with: credential) { [unowned self] result, error in
-            if let error = error {
-                // Mostrar error al usuario
-                print(error.localizedDescription)
-                return
-            }
+        Auth.auth().signIn(with: credential) { [weak self] result, error in
+            guard let self = self else { return }
             
-            // Navegar a la Home
-            print("User signed in succesfully")
-            navigateToHome()
+            DispatchQueue.main.async {
+                if let error = error {
+                    // Mostrar error al usuario
+                    print(error.localizedDescription)
+                    return
+                }
+                
+                // Navegar a la Home
+                print("User signed in succesfully")
+                self.navigateToHome()
+            }
         }
     }
     
