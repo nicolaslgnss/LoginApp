@@ -123,30 +123,42 @@ class TaskListViewController: UIViewController, UITableViewDataSource, UITableVi
     }
     
     func fetchData() {
-        let db = Firestore.firestore()
-        let userId = Auth.auth().currentUser!.uid
-        
-        let snapshotListener = db.collection("ToDos").whereField("userId", isEqualTo: userId).addSnapshotListener { querySnapshot, error in
-            guard let documents = querySnapshot?.documents else {
-                print("Error fetching documents: \(error!)")
-                return
-            }
-            
-            var items: [ToDo] = []
-            
-            do {
-                for document in documents {
-                    let item = try document.data(as: ToDo.self)
-                    items.append(item)
-                    print("\(document.documentID) => \(document.data())")
-                }
-            } catch {
-                print("Error getting documents: \(error)")
-            }
-            
-            self.items = items
+        guard let userId = Auth.auth().currentUser?.uid else {
+            self.items = []
             self.tableView.reloadData()
+            return
         }
+        
+        listener?.remove()
+        
+        let db = Firestore.firestore()
+        let snapshotListener = db.collection("ToDos")
+            .whereField("userId", isEqualTo: userId)
+            .addSnapshotListener { [weak self] querySnapshot, error in
+                guard let self = self else { return }
+                
+                if let error = error {
+                    print("Error fetching documents: \(error.localizedDescription)")
+                    return
+                }
+                
+                guard let documents = querySnapshot?.documents else { return }
+                
+                var fetchedItems: [ToDo] = []
+                for document in documents {
+                    do {
+                        let item = try document.data(as: ToDo.self)
+                        fetchedItems.append(item)
+                    } catch {
+                        print("Error decoding document \(document.documentID): \(error)")
+                    }
+                }
+                
+                DispatchQueue.main.async {
+                    self.items = fetchedItems
+                    self.tableView.reloadData()
+                }
+            }
         
         listener = snapshotListener
     }
